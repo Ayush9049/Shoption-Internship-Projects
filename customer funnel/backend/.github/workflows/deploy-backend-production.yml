@@ -1,0 +1,49 @@
+name: Deploy Backend Production
+
+on:
+  push:
+    branches: [production]
+
+env:
+  ACR: shoptionregistry.azurecr.io
+  IMAGE: usereng-backend
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Login to ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.ACR }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build Docker Image
+        run: docker build --platform linux/amd64 -t $ACR/$IMAGE:prod .
+
+      - name: Push Docker Image to ACR
+        run: docker push $ACR/$IMAGE:prod
+
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Deploy to Production via CLI
+        run: |
+          az webapp config container set \
+            --name shoption-usereng-api \
+            --resource-group calltracking-rg \
+            --container-image-name $ACR/$IMAGE:prod \
+            --container-registry-url https://$ACR \
+            --container-registry-user ${{ secrets.ACR_USERNAME }} \
+            --container-registry-password ${{ secrets.ACR_PASSWORD }}
+
+          az webapp restart \
+            --name shoption-usereng-api \
+            --resource-group calltracking-rg

@@ -1,0 +1,81 @@
+/* ═══════════════════════════════════════════════════════
+   WaveBackgroundSection.css — Third Viewport only
+   ═══════════════════════════════════════════════════════
+*/
+
+/* ── Section shell ── */
+.third-viewport {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden; /* clips the oversized ribbon */
+  background: #050816;
+}
+
+/* ── Ribbon wrapper ── */
+.ribbon-wrap {
+  position: absolute;
+  /* Match the requested 115% / -8% inset scale factor */
+  inset: -8%;
+  z-index: 0;
+  pointer-events: none;
+  background: #050816;
+}
+
+/* ── Ribbon graphic ── */
+.ribbon-graphic {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  
+  /* Using cover guarantees no edges are visible and proportions are preserved */
+  object-fit: cover;
+  object-position: center;
+
+  /* Blend black image background away → #050816 */
+  mix-blend-mode: screen;
+
+  /* Image quality — no degradation */
+  filter: none !important;
+  opacity: 1 !important;
+
+  /* Top and Bottom fades to merge into the page background naturally */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 15%,
+    black 85%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 15%,
+    black 85%,
+    transparent 100%
+  );
+}
+
+/* ── Content container ── */
+.content-container {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Connector Arrow — animated flowing dashes ── */
+@keyframes flowDash {
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: -18; }
+}
+
+.conn-dash {
+  animation: flowDash 1.2s linear infinite;
+}

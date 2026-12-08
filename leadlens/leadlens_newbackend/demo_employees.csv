@@ -1,0 +1,5 @@
+full_name,email,phone,designation,reports_to_email,password,master_duration_hours
+Ramesh Verma,ramesh.verma@shoption.in,9823012345,Area Sales Manager,,Welcome@123,5
+Pooja Sharma,pooja.sharma@shoption.in,9823012346,Senior Telecaller,ramesh.verma@shoption.in,Welcome@123,3
+Amit Patil,amit.patil@shoption.in,9823012347,Junior Telecaller,ramesh.verma@shoption.in,Welcome@123,3
+Neha Kulkarni,neha.kulkarni@shoption.in,9823012348,Field Executive,ramesh.verma@shoption.in,Welcome@123,2

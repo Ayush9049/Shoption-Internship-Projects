@@ -1,0 +1,52 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+server_env/
+
+# Environment variables & secrets (CRITICAL for security)
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases & test artifacts
+*.db
+*.sqlite
+*.sqlite3
+master.db
+tenant_*.db
+leadlens_tenant_*.db
+test_*.db
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.nox/
+.tox/
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Local documentation & scratch scripts
+docs/
+generate_docs.py
+
+# Audio uploads & local recording files
+uploads/
+
+scratch/

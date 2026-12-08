@@ -1,0 +1,227 @@
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        timestamps()
+    }
+
+    environment {
+        DEPLOY_HOST = "azureuser@20.187.144.78"
+        DEPLOY_ROOT = "/opt/leadlens-deploy-backups/LeadLens-Backend-Enterprise-version"
+        RELEASES_DIR = "/opt/leadlens-deploy-backups/LeadLens-Backend-Enterprise-version/releases"
+        CURRENT_LINK = "/opt/leadlens-deploy-backups/LeadLens-Backend-Enterprise-version/current"
+        SERVICE = "uatcalltrackingapi.service"
+        BRANCH = "test"
+        HEALTH_URL = "http://127.0.0.1:8000/health"
+        SSH_KEY_ID = "leadlens-uat-ssh"
+        GITHUB_TOKEN_ID = "jenkins_token"
+        GIT_REPO_URL = "https://github.com/ShoptionDev/LeadLens-Backend-Enterprise-version.git"
+    }
+
+    stages {
+        stage('SSH Test') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: env.SSH_KEY_ID, keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ssh -i "${SSH_KEY}" -o StrictHostKeyChecking=no ${DEPLOY_HOST} "
+                            hostname
+                            whoami
+                        "
+                    '''
+                }
+            }
+        }
+
+        stage('Create Release') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: env.SSH_KEY_ID, keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ssh -i "${SSH_KEY}" -o StrictHostKeyChecking=no ${DEPLOY_HOST} \
+                        RELEASES_DIR="${RELEASES_DIR}" '
+                            set -e
+                            RELEASE=$(date +%Y%m%d-%H%M%S)
+                            RELEASE_DIR="${RELEASES_DIR}/${RELEASE}"
+                            echo "Release: ${RELEASE}"
+                            mkdir -p "${RELEASE_DIR}"
+                            echo "${RELEASE}" > /tmp/leadlens_release
+                            echo "${RELEASE_DIR}" > /tmp/leadlens_release_dir
+                        '
+                    '''
+                }
+            }
+        }
+
+        stage('Clone Application') {
+            steps {
+                withCredentials([
+                    sshUserPrivateKey(credentialsId: env.SSH_KEY_ID, keyFileVariable: 'SSH_KEY'),
+                    string(credentialsId: env.GITHUB_TOKEN_ID, variable: 'GH_TOKEN')
+                ]) {
+                    sh '''
+                        AUTH_REPO_URL="https://oauth2:${GH_TOKEN}@github.com/ShoptionDev/LeadLens-Backend-Enterprise-version.git"
+                        ssh -i "${SSH_KEY}" -o StrictHostKeyChecking=no ${DEPLOY_HOST} \
+                        BRANCH="${BRANCH}" GIT_REPO="${AUTH_REPO_URL}" '
+                            set -e
+                            RELEASE_DIR=$(cat /tmp/leadlens_release_dir)
+                            git clone \
+                                --branch "${BRANCH}" \
+                                --single-branch \
+                                "${GIT_REPO}" \
+                                "${RELEASE_DIR}"
+                        '
+                    '''
+                }
+            }
+        }
+
+        stage('Create Python Environment') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: env.SSH_KEY_ID, keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ssh -i "${SSH_KEY}" -o StrictHostKeyChecking=no ${DEPLOY_HOST} '
+                            set -e
+                            RELEASE_DIR=$(cat /tmp/leadlens_release_dir)
+                            python3 -m venv "${RELEASE_DIR}/venv"
+                            "${RELEASE_DIR}/venv/bin/pip" install --upgrade pip
+                            "${RELEASE_DIR}/venv/bin/pip" install -r "${RELEASE_DIR}/requirements.txt"
+                        '
+                    '''
+                }
+            }
+        }
+
+        stage('Validate Release') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: env.SSH_KEY_ID, keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ssh -i "${SSH_KEY}" -o StrictHostKeyChecking=no ${DEPLOY_HOST} '
+                            set -e
+                            RELEASE_DIR=$(cat /tmp/leadlens_release_dir)
+                            cd "${RELEASE_DIR}"
+                            PYTHONPATH="${RELEASE_DIR}" "${RELEASE_DIR}/venv/bin/python" -c "import app"
+                            echo "Application import successful."
+                        '
+                    '''
+                }
+            }
+        }
+
+        stage('Switch Release') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: env.SSH_KEY_ID, keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ssh -i "${SSH_KEY}" -o StrictHostKeyChecking=no ${DEPLOY_HOST} \
+                        CURRENT_LINK="${CURRENT_LINK}" '
+                            set -e
+                            RELEASE_DIR=$(cat /tmp/leadlens_release_dir)
+                            OLD_RELEASE=$(readlink -f "${CURRENT_LINK}" || true)
+                            echo "${OLD_RELEASE}" > /tmp/leadlens_previous_release
+                            echo "Previous release: ${OLD_RELEASE}"
+                            echo "New release: ${RELEASE_DIR}"
+                            sudo ln -sfn "${RELEASE_DIR}" "${CURRENT_LINK}"
+                            sudo chown -h azureuser:azureuser "${CURRENT_LINK}" || true
+                        '
+                    '''
+                }
+            }
+        }
+
+        stage('Restart Service') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: env.SSH_KEY_ID, keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ssh -i "${SSH_KEY}" -o StrictHostKeyChecking=no ${DEPLOY_HOST} \
+                        SERVICE="${SERVICE}" '
+                            set -e
+                            sudo systemctl restart "${SERVICE}"
+                            sleep 5
+                            sudo systemctl is-active --quiet "${SERVICE}"
+                        '
+                    '''
+                }
+            }
+        }
+
+        stage('Health Check') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: env.SSH_KEY_ID, keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ssh -i "${SSH_KEY}" -o StrictHostKeyChecking=no ${DEPLOY_HOST} \
+                        HEALTH_URL="${HEALTH_URL}" '
+                            set -e
+                            curl --fail --silent --show-error "${HEALTH_URL}"
+                            echo ""
+                            echo "Health check successful."
+                        '
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "LeadLens UAT deployment successful."
+        }
+
+        failure {
+            echo "Deployment failed."
+            echo "Starting automatic rollback check."
+
+            withCredentials([sshUserPrivateKey(credentialsId: env.SSH_KEY_ID, keyFileVariable: 'SSH_KEY')]) {
+                sh '''
+                    ssh -i "${SSH_KEY}" -o StrictHostKeyChecking=no ${DEPLOY_HOST} \
+                    SERVICE="${SERVICE}" CURRENT_LINK="${CURRENT_LINK}" HEALTH_URL="${HEALTH_URL}" '
+                        set +e
+
+                        echo "============================="
+                        echo "ROLLBACK STARTED"
+                        echo "============================="
+
+                        if [ ! -f /tmp/leadlens_previous_release ]; then
+                            echo "No previous release recorded (/tmp/leadlens_previous_release missing). Skipping active rollback."
+                            exit 0
+                        fi
+
+                        OLD_RELEASE=$(cat /tmp/leadlens_previous_release)
+                        echo "Previous release: ${OLD_RELEASE}"
+
+                        if [ -z "${OLD_RELEASE}" ] || [ "${OLD_RELEASE}" = "/" ]; then
+                            echo "No valid previous release path found."
+                            exit 1
+                        fi
+
+                        sudo systemctl stop "${SERVICE}"
+                        sudo ln -sfn "${OLD_RELEASE}" "${CURRENT_LINK}"
+                        sudo chown -h azureuser:azureuser "${CURRENT_LINK}" || true
+                        sudo systemctl start "${SERVICE}"
+                        sleep 5
+
+                        sudo systemctl is-active --quiet "${SERVICE}"
+                        if [ $? -ne 0 ]; then
+                            echo "Rollback service failed."
+                            sudo systemctl status "${SERVICE}" --no-pager
+                            journalctl -u "${SERVICE}" -n 100 --no-pager
+                            exit 1
+                        fi
+
+                        curl --fail --silent --show-error "${HEALTH_URL}"
+                        if [ $? -ne 0 ]; then
+                            echo "Rollback health check failed."
+                            sudo systemctl status "${SERVICE}" --no-pager
+                            journalctl -u "${SERVICE}" -n 100 --no-pager
+                            exit 1
+                        fi
+
+                        echo "============================="
+                        echo "ROLLBACK SUCCESSFUL"
+                        echo "============================="
+                        echo "Active release:"
+                        readlink -f "${CURRENT_LINK}"
+                    '
+                '''
+            }
+        }
+    }
+}

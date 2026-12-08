@@ -1,0 +1,11 @@
+Host uaterp
+    HostName 20.193.130.114
+    User azureuser
+    IdentityFile C:\Users\OMEN\Documents\azureprivate.pem
+    IdentitiesOnly yes
+
+Host leadlens
+    HostName 20.187.144.78
+    User azureuser
+    IdentityFile C:\Users\OMEN\OneDrive\Desktop\leadlens\leadlenslatestkey.pem
+    IdentitiesOnly yes

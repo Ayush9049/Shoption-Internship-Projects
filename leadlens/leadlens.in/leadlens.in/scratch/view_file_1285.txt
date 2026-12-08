@@ -1,0 +1,62 @@
+Created At: 2026-10-24T12:58:35+05:30
+Completed At: 2026-10-24T12:58:35+05:30
+File Path: `file:///e:/Coding/Shoption/leadlens.in/app/page.tsx`
+Total Lines: 1303
+Total Bytes: 68389
+Showing lines 1250 to 1303
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1250:             <BorderGlow
+1251:               glowColor="192 80 70"
+1252:               colors={['#1F8FFF', '#0066ff', '#1F8FFF']}
+1253:               backgroundColor="#061D35"
+1254:               borderRadius={12}
+1255:               glowRadius={35}
+1256:               glowIntensity={1.2}
+1257:               edgeSensitivity={20}
+1258:               fillOpacity={0}
+1259:               className="w-[145px] xs:w-[185px] h-[146px] pt-6 px-3 pb-7 xs:px-6 transition-all duration-300 hover:-translate-y-1 cursor-default group text-center"
+1260:               innerClassName="items-center justify-center h-full gap-2"
+1261:               style={{
+1262:                 background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.4) 0%, rgba(15, 23, 42, 0.4) 100%)',
+1263:                 backdropFilter: 'blur(16px)',
+1264:                 WebkitBackdropFilter: 'blur(16px)',
+1265:                 boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 4px 24px rgba(0,0,0,0.3)',
+1266:               }}
+1267:             >
+1268:               <div className="text-[#1F8FFF]"><ShieldCheck size={32} strokeWidth={1.5} /></div>
+1269:               <p className="text-[13px] xs:text-[15px] font-semibold text-[#F8FAFC] leading-snug">Enterprise Security</p>
+1270:             </BorderGlow>
+1271: 
+1272:           </div>
+1273:         </div>
+1274:       </section>
+1275: 
+1276: 
+1277:       {/* Centralised Control Section */}
+1278:       <CentralisedControlSection
+1279:         subtitle="Enterprise Dashboard"
+1280:         title={`Command Center\nfor every conversation`}
+1281:         description="One unified view across your entire sales operation from individual calls to team performance to revenue attribution."
+1282:         image="/erp.jpeg"
+1283:       />
+1284: 
+1285:       {/* Mobile Showcase Section */}
+1286:       <div>
+1287:         <MobileShowcase
+1288:           subtitle="Seamless Mobility"
+1289:           title={`Every Insight\nin your pocket`}
+1290:           description="The LeadLens mobile app gives sales managers real-time visibility into every call with AI summaries and sentiment scores delivered the moment a call ends."
+1291:         />
+1292:       </div>
+1293: 
+1294:       {/* ── Section 9: Pre-Footer Book Demo CTA (Figma 1:1) ── */}
+1295:       <BookDemoCtaSection />
+1296: 
+1297: 
+1298:       {/* Footer */}
+1299:       <Footer />
+1300:     </div>
+1301:   );
+1302: }
+1303: 
+The above content does NOT show the entire file contents. If you need to view any lines of the file which were not shown to complete your task, call this tool again to view those lines.

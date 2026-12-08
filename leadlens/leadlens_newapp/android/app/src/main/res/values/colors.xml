@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LeadLens Enterprise brand background color (#0B0F16 dark) -->
+    <color name="leadlens_splash_bg">#FF0B0F16</color>
+</resources>

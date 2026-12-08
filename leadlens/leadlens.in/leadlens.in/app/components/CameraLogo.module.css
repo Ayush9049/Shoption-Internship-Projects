@@ -1,0 +1,54 @@
+/* Styling for the Camera Logo component */
+.logoContainer {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.staticOuter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.rotatingInner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  transform-origin: center center;
+  will-change: transform;
+  transform: translateZ(0);
+  animation: rotateClockwise 12s linear infinite;
+  transition: animation-duration 0.8s ease-in-out;
+}
+
+/* On hover: Increase the rotation speed smoothly to one rotation every 2 seconds */
+.logoContainer:hover .rotatingInner {
+  animation-duration: 2s;
+}
+
+/* Clockwise rotation keyframes */
+@keyframes rotateClockwise {
+  from {
+    transform: translateZ(0) rotate(0deg);
+  }
+  to {
+    transform: translateZ(0) rotate(360deg);
+  }
+}
+
+/* Respect user's preferences for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .rotatingInner {
+    animation: none;
+    will-change: auto;
+  }
+}
